@@ -1,42 +1,59 @@
-import { pool } from "../src/config/db.js";
+import { connectDB } from "../src/config/db.js";
+import mongoose from "../src/config/db.js";
 import bcrypt from "bcryptjs";
+import { UserModel } from "../src/models/user.model.js";
+import { TagModel } from "../src/models/tag.model.js";
+import { TodoModel } from "../src/models/todo.model.js";
+import { ReminderModel } from "../src/models/reminder.model.js";
 
 (async () => {
   try {
-    const hash = await bcrypt.hash("123456", 10);
-    await pool.query(`
-      INSERT INTO users (email, password_hash, full_name)
-      VALUES ('demo@example.com','${hash}','Demo User')
-      ON CONFLICT (email) DO NOTHING;
+    await connectDB();
 
-      INSERT INTO tags (user_id, name) VALUES (1,'Học tập') ON CONFLICT DO NOTHING;
-      INSERT INTO tasks (user_id, title, priority) VALUES (1,'Viết báo cáo',2);
-      INSERT INTO task_tags (task_id, tag_id) VALUES (1,1) ON CONFLICT DO NOTHING;
+    // Create demo user
+    let user = await UserModel.findByEmail("demo@example.com");
+    if (!user) {
+      const hash = await bcrypt.hash("123456", 10);
+      user = await UserModel.create({
+        email: "demo@example.com",
+        password_hash: hash,
+        full_name: "Demo User",
+      });
+    }
 
-      INSERT INTO expense_categories (user_id, name, type) VALUES
-      (1,'Lương','income'),
-      (1,'Ăn uống','expense')
-      ON CONFLICT DO NOTHING;
+    const userId = user._id ? user._id.toString() : user.id;
 
-      INSERT INTO transactions (user_id, category_id, type, amount, occurred_at)
-      VALUES (1,1,'income',15000000, NOW()), (1,2,'expense',120000, NOW());
+    // Create tag
+    let tag = await TagModel.findByName("Học tập", userId);
+    if (!tag) {
+      tag = await TagModel.create(userId, { name: "Học tập" });
+    }
 
-      INSERT INTO budgets (user_id, category_id, period_start, period_end, limit_amount)
-      VALUES (1,2, DATE_TRUNC('month', NOW())::date, (DATE_TRUNC('month', NOW()) + INTERVAL '1 month - 1 day')::date, 3000000)
-      ON CONFLICT DO NOTHING;
+    // Create todo
+    const existingTodos = await TodoModel.findAll(userId);
+    if (existingTodos.length === 0) {
+      const todo = await TodoModel.create(userId, {
+        title: "Viết báo cáo",
+        priority: 2,
+        tag_ids: [tag._id ? tag._id.toString() : tag.id],
+      });
 
-      INSERT INTO events (user_id, title, target_at, repeat_rule)
-      VALUES (1,'Sinh nhật mẹ', DATE_TRUNC('year', NOW()) + INTERVAL '1 month', 'yearly')
-      ON CONFLICT DO NOTHING;
+      // Create reminder for the todo
+      const remindAt = new Date();
+      remindAt.setHours(remindAt.getHours() + 2);
+      await ReminderModel.create(userId, {
+        entity_type: "task",
+        entity_id: todo.id || (todo._id ? todo._id.toString() : null),
+        remind_at: remindAt,
+      });
+    }
 
-      INSERT INTO reminders (user_id, entity_type, entity_id, remind_at)
-      VALUES (1,'task',1, NOW() + INTERVAL '2 hours');
-    `);
     console.log("✅ Seed OK");
   } catch (e) {
     console.error("❌ Seed error:", e.message);
+    console.error(e);
     process.exit(1);
   } finally {
-    await pool.end();
+    await mongoose.connection.close();
   }
 })();
