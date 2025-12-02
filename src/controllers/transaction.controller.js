@@ -120,6 +120,7 @@ export const getStatistics = async (req, res, next) => {
     const statistics = await TransactionModel.getStatistics(userId, filters);
     return ok(res, statistics);
   } catch (error) {
+    console.error('getStatistics - error:', error);
     next(error);
   }
 };
@@ -135,6 +136,7 @@ export const getStatisticsByCategory = async (req, res, next) => {
     const statistics = await TransactionModel.getStatisticsByCategory(userId, filters);
     return ok(res, statistics);
   } catch (error) {
+    console.error('getStatisticsByCategory - error:', error);
     next(error);
   }
 };

@@ -18,6 +18,7 @@ import transactionRoutes from "./routes/transaction.route.js";
 import budgetRoutes from "./routes/budget.route.js";
 import eventRoutes from "./routes/event.route.js";
 import userRoutes from "./routes/user.route.js";
+import weatherRoutes from "./routes/weather.route.js";
 
 dotenv.config();
 
@@ -53,6 +54,7 @@ app.use("/api/transactions", transactionRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/weather", weatherRoutes);
 
 // Error handler
 app.use(errorHandler);

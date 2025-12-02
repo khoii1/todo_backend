@@ -36,7 +36,7 @@ export const getEventById = async (req, res, next) => {
 export const createEvent = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { title, target_at, repeat_rule, note, color, icon } = req.body;
+    const { title, target_at, repeat_rule, note, color, icon, image_url } = req.body;
 
     if (!title || title.trim() === "") {
       return badRequest(res, "Event title is required");
@@ -53,6 +53,7 @@ export const createEvent = async (req, res, next) => {
       note: note || null,
       color: color || null,
       icon: icon || null,
+      image_url: image_url || null,
     });
 
     return created(res, event);
@@ -65,7 +66,7 @@ export const updateEvent = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const { id } = req.params;
-    const { title, target_at, repeat_rule, note, color, icon } = req.body;
+    const { title, target_at, repeat_rule, note, color, icon, image_url } = req.body;
 
     const event = await EventModel.update(id, userId, {
       title,
@@ -74,6 +75,7 @@ export const updateEvent = async (req, res, next) => {
       note,
       color,
       icon,
+      image_url,
     });
 
     if (!event) {
@@ -129,6 +131,25 @@ export const getAllEventsWithCountdown = async (req, res, next) => {
 
     const events = await EventModel.getAllWithCountdown(userId, filters);
     return ok(res, events);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const uploadEventImage = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return badRequest(res, "No image file provided");
+    }
+
+    // Cloudinary trả về URL trong req.file.path
+    // req.file.path là URL của ảnh trên Cloudinary
+    const imageUrl = req.file.path;
+
+    return ok(res, {
+      image_url: imageUrl,
+      public_id: req.file.filename, // Cloudinary public_id
+    });
   } catch (error) {
     next(error);
   }

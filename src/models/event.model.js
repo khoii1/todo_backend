@@ -35,6 +35,10 @@ const eventSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    image_url: {
+      type: String,
+      trim: true,
+    },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -76,6 +80,7 @@ export const EventModel = {
         note: event.note || null,
         color: event.color || null,
         icon: event.icon || null,
+        image_url: event.image_url || null,
         target_at: event.target_at
           ? event.target_at instanceof Date
             ? event.target_at.toISOString()
@@ -108,6 +113,7 @@ export const EventModel = {
       note: event.note || null,
       color: event.color || null,
       icon: event.icon || null,
+      image_url: event.image_url || null,
       target_at: event.target_at
         ? event.target_at instanceof Date
           ? event.target_at.toISOString()
@@ -129,7 +135,7 @@ export const EventModel = {
   // Create new event
   create: async (
     userId,
-    { title, target_at, repeat_rule, note, color, icon }
+    { title, target_at, repeat_rule, note, color, icon, image_url }
   ) => {
     // Parse target_at - frontend now sends UTC time with Z suffix
     // This represents the exact moment in time the user selected
@@ -143,6 +149,7 @@ export const EventModel = {
       note: note?.trim() || null,
       color: color || null,
       icon: icon || null,
+      image_url: image_url || null,
     });
 
     await event.save();
@@ -153,7 +160,7 @@ export const EventModel = {
   update: async (
     id,
     userId,
-    { title, target_at, repeat_rule, note, color, icon }
+    { title, target_at, repeat_rule, note, color, icon, image_url }
   ) => {
     const updateData = {};
 
@@ -166,6 +173,7 @@ export const EventModel = {
     if (note !== undefined) updateData.note = note?.trim() || null;
     if (color !== undefined) updateData.color = color || null;
     if (icon !== undefined) updateData.icon = icon || null;
+    if (image_url !== undefined) updateData.image_url = image_url || null;
 
     const event = await Event.findOneAndUpdate(
       { _id: id, user_id: userId },

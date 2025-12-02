@@ -132,6 +132,28 @@ export const BudgetModel = {
     });
   },
 
+  // Find existing budget by user, category, and period
+  findExisting: async (userId, categoryId, periodStart, periodEnd) => {
+    // Convert dates and normalize to start of day for comparison
+    const startDate = new Date(periodStart);
+    startDate.setUTCHours(0, 0, 0, 0);
+
+    const endDate = new Date(periodEnd);
+    endDate.setUTCHours(23, 59, 59, 999);
+
+    // Find budget with exact match on user, category, and period dates
+    const budget = await Budget.findOne({
+      user_id: userId,
+      category_id: categoryId,
+      period_start: startDate,
+      period_end: endDate,
+    }).lean();
+
+    if (!budget) return null;
+
+    return await BudgetModel.findById(budget._id, userId);
+  },
+
   // Get single budget by ID
   findById: async (id, userId) => {
     const budget = await Budget.findOne({
@@ -202,11 +224,18 @@ export const BudgetModel = {
     userId,
     { category_id, period_start, period_end, limit_amount }
   ) => {
+    // Normalize dates to start/end of day for consistency
+    const startDate = new Date(period_start);
+    startDate.setUTCHours(0, 0, 0, 0);
+
+    const endDate = new Date(period_end);
+    endDate.setUTCHours(23, 59, 59, 999);
+
     const budget = new Budget({
       user_id: userId,
       category_id,
-      period_start: new Date(period_start),
-      period_end: new Date(period_end),
+      period_start: startDate,
+      period_end: endDate,
       limit_amount: parseFloat(limit_amount),
     });
 
@@ -292,7 +321,8 @@ export const BudgetModel = {
 
   // Get all budgets with status
   getAllBudgetsWithStatus: async (userId) => {
-    const budgets = await BudgetModel.findAll(userId, { active_only: true });
+    // Get all budgets, not just active ones
+    const budgets = await BudgetModel.findAll(userId, {});
     const budgetsWithStatus = await Promise.all(
       budgets.map(async (budget) => {
         const status = await BudgetModel.getBudgetStatus(budget.id, userId);

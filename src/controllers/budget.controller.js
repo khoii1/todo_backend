@@ -56,6 +56,31 @@ export const createBudget = async (req, res, next) => {
       return badRequest(res, "Period start must be before period end");
     }
 
+    // Check if budget already exists for this user, category, and period
+    const existingBudget = await BudgetModel.findExisting(
+      userId,
+      category_id,
+      period_start,
+      period_end
+    );
+
+    if (existingBudget) {
+      // Update existing budget instead of creating new one
+      const updatedBudget = await BudgetModel.update(
+        existingBudget.id,
+        userId,
+        {
+          limit_amount,
+        }
+      );
+
+      if (!updatedBudget) {
+        return badRequest(res, "Failed to update existing budget");
+      }
+
+      return ok(res, updatedBudget);
+    }
+
     const budget = await BudgetModel.create(userId, {
       category_id,
       period_start,
@@ -65,6 +90,13 @@ export const createBudget = async (req, res, next) => {
 
     return created(res, budget);
   } catch (error) {
+    // Handle duplicate key error gracefully
+    if (error.code === 11000) {
+      return badRequest(
+        res,
+        "Budget already exists for this category and period. Please update the existing budget instead."
+      );
+    }
     next(error);
   }
 };
@@ -141,7 +173,7 @@ export const getAllBudgetsWithStatus = async (req, res, next) => {
     const budgets = await BudgetModel.getAllBudgetsWithStatus(userId);
     return ok(res, budgets);
   } catch (error) {
+    console.error("getAllBudgetsWithStatus - error:", error);
     next(error);
   }
 };
-

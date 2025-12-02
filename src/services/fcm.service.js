@@ -70,12 +70,28 @@ export const FCMService = {
         token: fcmToken,
         android: {
           priority: "high",
+          // collapseKey phải đặt ở đây, không phải top level
+          // Collapse key giúp FCM gộp các notification giống nhau
+          collapseKey: data.collapse_key || `event_${data.event_id || 'default'}`,
           notification: {
             sound: "default",
             channelId: "event_channel",
+            // Tag để FCM có thể replace notification cũ nếu có cùng tag
+            // QUAN TRỌNG: Sử dụng tag từ data.notification_tag hoặc event_id
+            // Nếu có nhiều notification với cùng tag, FCM sẽ chỉ hiển thị notification mới nhất
+            // Đây là cách chính để đảm bảo chỉ có 1 notification hiển thị
+            tag: data.notification_tag || (data.event_id ? `event_${data.event_id}` : undefined),
+            // Click action để xử lý khi user tap vào notification
+            clickAction: "FLUTTER_NOTIFICATION_CLICK",
+            // Đảm bảo notification có priority cao để hiển thị ngay
+            priority: "high",
           },
         },
         apns: {
+          headers: {
+            // APNs collapse ID để gộp notifications trên iOS
+            "apns-collapse-id": data.collapse_key || undefined,
+          },
           payload: {
             aps: {
               sound: "default",

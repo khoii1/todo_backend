@@ -49,7 +49,12 @@ const Transaction = mongoose.model("Transaction", transactionSchema);
 export const TransactionModel = {
   // Get all transactions for a user with optional filters
   findAll: async (userId, filters = {}) => {
-    const query = { user_id: userId };
+    // Convert userId to ObjectId if it's a string
+    const userIdObj = mongoose.Types.ObjectId.isValid(userId)
+      ? new mongoose.Types.ObjectId(userId)
+      : userId;
+    
+    const query = { user_id: userIdObj };
 
     if (filters.type) {
       query.type = filters.type;
@@ -316,15 +321,24 @@ export const TransactionModel = {
 
   // Get statistics
   getStatistics: async (userId, filters = {}) => {
-    const matchQuery = { user_id: userId };
+    // Convert userId to ObjectId if it's a string
+    const userIdObj = mongoose.Types.ObjectId.isValid(userId)
+      ? new mongoose.Types.ObjectId(userId)
+      : userId;
+    
+    const matchQuery = { user_id: userIdObj };
 
     if (filters.date_from || filters.date_to) {
       matchQuery.occurred_at = {};
       if (filters.date_from) {
-        matchQuery.occurred_at.$gte = new Date(filters.date_from);
+        const dateFrom = new Date(filters.date_from);
+        dateFrom.setHours(0, 0, 0, 0);
+        matchQuery.occurred_at.$gte = dateFrom;
       }
       if (filters.date_to) {
-        matchQuery.occurred_at.$lte = new Date(filters.date_to);
+        const dateTo = new Date(filters.date_to);
+        dateTo.setHours(23, 59, 59, 999);
+        matchQuery.occurred_at.$lte = dateTo;
       }
     }
 
@@ -363,15 +377,24 @@ export const TransactionModel = {
 
   // Get statistics by category
   getStatisticsByCategory: async (userId, filters = {}) => {
-    const matchQuery = { user_id: userId, type: "expense" };
+    // Convert userId to ObjectId if it's a string
+    const userIdObj = mongoose.Types.ObjectId.isValid(userId)
+      ? new mongoose.Types.ObjectId(userId)
+      : userId;
+    
+    const matchQuery = { user_id: userIdObj, type: "expense" };
 
     if (filters.date_from || filters.date_to) {
       matchQuery.occurred_at = {};
       if (filters.date_from) {
-        matchQuery.occurred_at.$gte = new Date(filters.date_from);
+        const dateFrom = new Date(filters.date_from);
+        dateFrom.setHours(0, 0, 0, 0);
+        matchQuery.occurred_at.$gte = dateFrom;
       }
       if (filters.date_to) {
-        matchQuery.occurred_at.$lte = new Date(filters.date_to);
+        const dateTo = new Date(filters.date_to);
+        dateTo.setHours(23, 59, 59, 999);
+        matchQuery.occurred_at.$lte = dateTo;
       }
     }
 

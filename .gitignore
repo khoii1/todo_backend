@@ -16,3 +16,7 @@ coverage/
 # Firebase
 src/config/firebase-service-account.json
 firebase-service-account.json
+
+# Uploads
+src/uploads/
+uploads/

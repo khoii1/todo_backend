@@ -15,14 +15,11 @@ export const saveFCMToken = async (req, res, next) => {
       return notFound(res, "User not found");
     }
 
-    // Thêm token nếu chưa có
-    if (!user.fcm_tokens || !user.fcm_tokens.includes(fcm_token)) {
-      if (!user.fcm_tokens) {
-        user.fcm_tokens = [];
-      }
-      user.fcm_tokens.push(fcm_token);
-      await user.save();
-    }
+    // CHỈ GIỮ LẠI 1 TOKEN MỚI NHẤT
+    // Thay vì thêm vào array, chỉ giữ lại token mới nhất
+    // Điều này đảm bảo user chỉ có 1 token và chỉ nhận 1 notification
+    user.fcm_tokens = [fcm_token];
+    await user.save();
 
     return ok(res, { message: "FCM token saved successfully" });
   } catch (error) {
